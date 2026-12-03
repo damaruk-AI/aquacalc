@@ -1,0 +1,99 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#087eae">
+  <meta name="description" content="A simple, fast water bill calculator.">
+  <title>AquaCalc — Water Bill Calculator</title>
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="icon.svg" type="image/svg+xml">
+  <style>
+    :root{color-scheme:light;--blue:#087eae;--deep:#075985;--ink:#102a43;--muted:#627d98;--line:#d9e7ef;--bg:#eef7fb;--white:#fff}
+    *{box-sizing:border-box} body{margin:0;min-height:100vh;background:linear-gradient(145deg,#e8f7fc,#f7fbfd 55%,#e8f3fa);font-family:Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;color:var(--ink);display:grid;place-items:center;padding:22px}
+    .app{width:min(100%,440px);background:var(--white);border:1px solid #e2edf3;border-radius:28px;box-shadow:0 18px 55px #0b42631a;overflow:hidden}
+    header{background:linear-gradient(135deg,#087eae,#075985);color:white;padding:27px 26px 25px}
+    .brand{display:flex;align-items:center;gap:13px}.logo{width:54px;height:54px;flex:none}
+    h1{font-size:25px;letter-spacing:-.7px;margin:0;font-weight:800}.subtitle{font-size:12px;letter-spacing:1.5px;text-transform:uppercase;color:#d4f1fc;margin-top:4px;font-weight:650}
+    .tagline{font-size:13px;color:#d9f2fb;margin:18px 0 0}
+    main{padding:25px 25px 23px}.field{margin-bottom:18px}label{display:block;font-size:13px;font-weight:700;margin-bottom:8px}
+    input{width:100%;border:1.5px solid var(--line);border-radius:13px;padding:15px 14px;font:inherit;font-size:17px;color:var(--ink);outline:none;background:#fbfdfe;transition:.18s}
+    input:focus{border-color:var(--blue);box-shadow:0 0 0 4px #087eae18}
+    .hint{font-size:11px;color:var(--muted);margin-top:6px}
+    .summary{background:#f1f8fb;border:1px solid #dfedf4;border-radius:17px;padding:16px;margin:5px 0 17px}
+    .line{display:flex;justify-content:space-between;gap:12px;font-size:13px;padding:5px 0;color:var(--muted)}.line strong{color:var(--ink);font-variant-numeric:tabular-nums}
+    .total{background:linear-gradient(135deg,#e5f7fd,#edf8fc);border:1px solid #cceaf5;border-radius:19px;padding:18px 19px;margin-bottom:17px}
+    .total-label{font-size:11px;letter-spacing:1.2px;font-weight:800;color:#39738d}.amount{font-size:35px;line-height:1.2;font-weight:850;letter-spacing:-1px;color:var(--deep);margin-top:7px;font-variant-numeric:tabular-nums}
+    .equation{font-size:12px;color:#52758a;margin-top:7px}
+    .actions{display:flex;gap:10px}.btn{border:0;border-radius:13px;padding:13px 15px;font:inherit;font-size:13px;font-weight:750;cursor:pointer;flex:1}
+    .primary{background:var(--blue);color:white}.secondary{background:#edf4f7;color:#31566a}.btn:active{transform:scale(.985)}.btn:disabled{opacity:.45;cursor:not-allowed}
+    .error{color:#b42318;font-size:12px;margin:-7px 0 13px;display:none}
+    footer{text-align:center;padding:0 20px 20px;color:#8299a8;font-size:11px}
+    @media(max-width:380px){body{padding:12px}.app{border-radius:22px}main{padding:20px}.amount{font-size:31px}}
+  </style>
+</head>
+<body>
+  <section class="app" aria-label="AquaCalc water bill calculator">
+    <header>
+      <div class="brand">
+        <img class="logo" src="icon.svg" alt="AquaCalc water drop logo">
+        <div><h1>AquaCalc</h1><div class="subtitle">Water Bill Calculator</div></div>
+      </div>
+      <p class="tagline">Your water usage. Your bill. Calculated in seconds.</p>
+    </header>
+    <main>
+      <div class="field">
+        <label for="initial">Initial meter reading</label>
+        <input id="initial" type="number" inputmode="decimal" min="0" step="any" placeholder="e.g. 100">
+      </div>
+      <div class="field">
+        <label for="final">Final meter reading</label>
+        <input id="final" type="number" inputmode="decimal" min="0" step="any" placeholder="e.g. 150">
+      </div>
+      <p class="error" id="error" role="alert">Final reading must be greater than or equal to the initial reading.</p>
+      <div class="summary">
+        <div class="line"><span>Water consumed (difference)</span><strong id="difference">—</strong></div>
+        <div class="line"><span>Rate per unit</span><strong>₹1.50</strong></div>
+      </div>
+      <div class="total" aria-live="polite">
+        <div class="total-label">TOTAL WATER BILL</div>
+        <div class="amount" id="amount">₹0.00</div>
+        <div class="equation" id="equation">Enter both readings to calculate</div>
+      </div>
+      <div class="actions">
+        <button class="btn secondary" id="reset" type="button">↻ Reset</button>
+        <button class="btn primary" id="copy" type="button" disabled>▢ Copy bill</button>
+      </div>
+    </main>
+    <footer>Made simple with AquaCalc · Works offline after first visit</footer>
+  </section>
+<script>
+  const initial = document.querySelector('#initial');
+  const final = document.querySelector('#final');
+  const difference = document.querySelector('#difference');
+  const amount = document.querySelector('#amount');
+  const equation = document.querySelector('#equation');
+  const error = document.querySelector('#error');
+  const copy = document.querySelector('#copy');
+  const fmt = n => n.toLocaleString('en-IN',{maximumFractionDigits:2});
+  let billText = '';
+  function calculate(){
+    const a = initial.value.trim(), b = final.value.trim();
+    const ready = a !== '' && b !== '' && Number.isFinite(Number(a)) && Number.isFinite(Number(b)) && Number(a)>=0 && Number(b)>=Number(a);
+    const invalid = a !== '' && b !== '' && Number(b)<Number(a);
+    error.style.display = invalid ? 'block' : 'none';
+    if(!ready){difference.textContent='—';amount.textContent='₹0.00';equation.textContent='Enter both readings to calculate';copy.disabled=true;billText='';return;}
+    const d=Number(b)-Number(a), total=d*1.5;
+    difference.textContent=fmt(d);
+    amount.textContent='₹'+fmt(total);
+    equation.textContent=`${fmt(d)} × 1.5 = ₹${fmt(total)}`;
+    copy.disabled=false;
+    billText=`AquaCalc — Water Bill\\nInitial reading: ${a}\\nFinal reading: ${b}\\nDifference: ${fmt(d)}\\nRate: ₹1.50 per unit\\nTotal bill: ₹${fmt(total)}`;
+  }
+  initial.addEventListener('input',calculate); final.addEventListener('input',calculate);
+  document.querySelector('#reset').addEventListener('click',()=>{initial.value='';final.value='';calculate();initial.focus();});
+  copy.addEventListener('click',async()=>{try{await navigator.clipboard.writeText(billText);copy.textContent='✓ Copied';setTimeout(()=>copy.textContent='▢ Copy bill',1400);}catch(e){copy.textContent='Copy unavailable';}});
+  if('serviceWorker' in navigator) window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js').catch(()=>{}));
+</script>
+</body>
+</html>
