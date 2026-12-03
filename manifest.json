@@ -1,0 +1,24 @@
+{
+  "name": "AquaCalc — Water Bill Calculator",
+  "short_name": "AquaCalc",
+  "description": "A simple water bill calculator.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#eef7fb",
+  "theme_color": "#087eae",
+  "icons": [
+    {
+      "src": "icons/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "icons/icon-maskable-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ]
+}
